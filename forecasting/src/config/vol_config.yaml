@@ -3,7 +3,7 @@ seed: 42
 pairs: [USDJPY, EURUSD, GBPUSD, AUDUSD]
 
 compute:
-  n_workers: 4                 # parallel single-thread processes for network training and bandit runs (if needed, since M1 = 4 performance cores)
+  n_workers: 4                 # parallel single-thread processes for network training (M1 = 4 performance cores)
 
 data:
   base_minutes: 5
@@ -14,7 +14,7 @@ data:
   max_gap_minutes: 30          # for weekends, holidays, outages
 
 features:
-  nn_inputs: [x, x_day, x_week, z_ret, log_spread, tod_sin, tod_cos]   # = HAR-X inputs (HAR lags + extra inputs)
+  nn_inputs: [x, x_day, x_week, z_ret, log_spread, tod_sin, tod_cos]   # HAR lags + return shock, spread, time of day
   lookback: 24                 # NN input window
   har_day: 24
   har_week: 120
@@ -42,28 +42,14 @@ nn:
   max_epochs: 50
   patience: 5                  # early stopping epochs
 
-ablation:                      # 2x2: {linear, network} x {RV lags only, all inputs}; every network gets an RV-only twin
-  rv_only_inputs: [x, x_day, x_week]   # = HAR inputs: nn_inputs without the extra inputs (return, spread, time of day)
-
 bandit:                        # online model selection over a mixed pool of forecasters
   arms: [RNN, LSTM, GRU, HAR, GARCH, dl_mean]   # deep learning + econometric models
-  n_seeds: 5                   # seeds per randomized policy (NeuralBandit2/3, EXP3, hedge_draw)
+  n_seeds: 10                  # seeds per randomized policy (as on Forest Cover)
   err_window: 24               # hours used for each arm's recent-QLIKE context feature
   # reward = QLIKE(HAR) - QLIKE(arm), clipped to [-c, c] then mapped to [0, 1]
   reward_clip: 0.5
-  neural:                      # Allesiardo, Feraud & Bouneffouf (2014) - the paper's values
-    gamma: 0.005               # arm exploration rate
-    gamma_model: 0.1           # EXP3 exploration over committee members
-    hidden_sizes: [1, 5, 25, 50, 100]
-    learning_rates: [0.01, 0.1, 1.0]   # committee = every (hidden size, learning rate) pair -> 15 members
-  exp3:                        # context-free EXP3 (Auer et al., 2002), bandit feedback
-    gamma: 0.1                 # exploration rate
   hedge:                       # exponential weights (Freund & Schapire, 1997), full information
     eta: null                  # null = theory value sqrt(8 ln K / T) for gains in [0, 1], T = decisions (per cell for regime_hedge)
 
 eval:
   dm_lags: 48                  # Newey-West (Bartlett) lags for Diebold-Mariano: vol loss differentials are persistent
-  mcs:                         # Model Confidence Set (Hansen, Lunde & Nason, 2011)
-    size: 0.10                 # 90% confidence set
-    reps: 1000                 # bootstrap replications
-    block_size: 24             # stationary-bootstrap mean block length (hours)

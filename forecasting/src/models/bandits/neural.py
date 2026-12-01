@@ -94,33 +94,3 @@ class NeuralBandit2:
         for m in self.members:
             m.train(arm, x, target, 1.0 / p_arm)
         self.exp3.update(member, target)
-
-
-class NeuralBandit3:
-    """Committee with one EXP3 per arm choosing which member scores that arm (paper, Algorithm 3). Same args as NeuralBandit2."""
-
-    def __init__(self, n_arms: int, n_features: int, hidden_sizes: list[int], learning_rates: list[float],
-                 gamma: float, gamma_model: float, reward_clip: float, rng: np.random.Generator):
-        self.rng = rng
-        self.n_arms = n_arms
-        self.gamma = gamma
-        self.reward_clip = reward_clip
-        self.members = build_committee(n_arms, n_features, hidden_sizes, learning_rates, gamma, rng)
-        self.exp3s = [Exp3(len(self.members), gamma_model, rng) for _ in range(n_arms)]
-        self._last: tuple[int, float] | None = None
-
-    def select(self, x: np.ndarray) -> int:
-        chosen = [e.draw() for e in self.exp3s]
-        scores = np.array([self.members[chosen[k]].networks[k].predict(x) for k in range(self.n_arms)])
-        probs = np.full(self.n_arms, self.gamma / self.n_arms)
-        probs[np.argmax(scores)] += 1 - self.gamma
-        arm = int(self.rng.choice(self.n_arms, p=probs))
-        self._last = (chosen[arm], probs[arm])
-        return arm
-
-    def update(self, arm: int, x: np.ndarray, reward: float) -> None:
-        member, p_arm = self._last
-        target = to_unit_reward(reward, self.reward_clip)
-        for m in self.members:
-            m.train(arm, x, target, 1.0 / p_arm)
-        self.exp3s[arm].update(member, target)     # only the played arm's EXP3 sees a reward

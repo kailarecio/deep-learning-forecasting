@@ -10,7 +10,6 @@ import yaml
 
 # Dukascopy interval codes per bar size in minutes (the values of dukascopy_python's INTERVAL_* constants)
 DUKA_INTERVALS: dict[int, str] = {1: '1MIN', 5: '5MIN', 15: '15MIN', 30: '30MIN', 60: '1HOUR'}
-HOURS_PER_YEAR: int = 260 * 24          # hourly decisions, ~260 trading days a year
 
 
 @dataclass
@@ -78,26 +77,8 @@ class NNConfig:
 
 
 @dataclass
-class AblationConfig:
-    rv_only_inputs: list[str]
-
-
-@dataclass
 class ComputeConfig:
     n_workers: int
-
-
-@dataclass
-class NeuralBanditConfig:
-    gamma: float
-    gamma_model: float
-    hidden_sizes: list[int]
-    learning_rates: list[float]
-
-
-@dataclass
-class Exp3Config:
-    gamma: float
 
 
 @dataclass
@@ -111,22 +92,12 @@ class BanditConfig:
     n_seeds: int
     err_window: int
     reward_clip: float
-    neural: NeuralBanditConfig
-    exp3: Exp3Config
     hedge: HedgeConfig
-
-
-@dataclass
-class MCSConfig:
-    size: float
-    reps: int
-    block_size: int
 
 
 @dataclass
 class EvalConfig:
     dm_lags: int
-    mcs: MCSConfig
 
 
 def build_dataclass(cls: type, values: dict[str, Any]):
@@ -147,7 +118,7 @@ def build_dataclass(cls: type, values: dict[str, Any]):
 
 @dataclass
 class VolConfig:
-    """Every hyperparameter of vol_bandits.ipynb, read from src/config/vol_config.yaml."""
+    """Every hyperparameter of the forecasting pipeline, read from src/config/vol_config.yaml."""
     seed: int
     pairs: list[str]
     compute: ComputeConfig
@@ -156,10 +127,8 @@ class VolConfig:
     split: SplitConfig
     garch: GarchConfig
     nn: NNConfig
-    ablation: AblationConfig
     bandit: BanditConfig
     eval: EvalConfig
-    hours_per_year: int = field(default=HOURS_PER_YEAR, init=False)
 
     @classmethod
     def from_path(cls, path: Path) -> 'VolConfig':

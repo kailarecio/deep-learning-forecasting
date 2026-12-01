@@ -44,8 +44,3 @@ def run_hedge(gains: np.ndarray, eta: float | None = None, cells: np.ndarray | N
         W[t] = learner.weights()
         learner.update(gains[t])
     return W
-
-
-def draw_from_weights(W: np.ndarray, rng: np.random.Generator) -> np.ndarray:
-    """One random expert per decision, drawn with probabilities W[t]."""
-    return np.minimum((W.cumsum(axis=1) < rng.random(len(W))[:, None]).sum(axis=1), W.shape[1] - 1)

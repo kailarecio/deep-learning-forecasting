@@ -24,16 +24,3 @@ class Exp3:
         p = self.probs()[expert]
         self.w[expert] *= np.exp(self.gamma * reward / (p * len(self.w)))
         self.w /= self.w.max()      # rescale for numerical stability (probabilities unchanged)
-
-
-class Exp3Policy:
-    """Context-free EXP3 over the arms (bandit feedback), with the select / update policy interface."""
-
-    def __init__(self, n_arms: int, gamma: float, reward_clip: float, rng: np.random.Generator):
-        self.exp3, self.reward_clip = Exp3(n_arms, gamma, rng), reward_clip
-
-    def select(self, x: np.ndarray) -> int:
-        return self.exp3.draw()
-
-    def update(self, arm: int, x: np.ndarray, reward: float) -> None:
-        self.exp3.update(arm, to_unit_reward(reward, self.reward_clip))

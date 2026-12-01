@@ -91,7 +91,7 @@ def fit_predict_nn(name: ModelName, feats: pd.DataFrame, fold: Fold, nn_cfg: NNC
         nn_cfg: network and training settings
         lookback: input window length (hours)
         seed: torch seed for weight initialization and batch order
-        features: input columns (config.features.nn_inputs for the arms, ablation.rv_only_inputs for the RV-only twins)
+        features: input columns (config.features.nn_inputs)
 
     Returns:
         (variance forecasts for fold.test_idx, epochs run)

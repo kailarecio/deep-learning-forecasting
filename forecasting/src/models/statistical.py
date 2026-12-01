@@ -14,15 +14,9 @@ def smearing_factor(residuals: np.ndarray) -> float:
     return float(np.mean(np.exp(residuals)))
 
 
-def fit_predict_rw(market: pd.DataFrame, fold: Fold) -> np.ndarray:
-    """Persistence: next hour's variance = this hour's realized variance."""
-    return market['rv'].to_numpy()[fold.test_idx]
-
-
 def fit_predict_har(feats: pd.DataFrame, fold: Fold, features: list[str] = HAR_FEATURES) -> np.ndarray:
     """
-    HAR on deseasonalized log RV, OLS on train + validation rows.
-    features = HAR_FEATURES (hour / day / week components) gives HAR; HARX_FEATURES gives HAR-X; HARX2_FEATURES HAR-X2.
+    HAR on deseasonalized log RV (hour / day / week components), OLS on train + validation rows.
     """
     X = np.column_stack([np.ones(len(feats)), feats[features].to_numpy()])
     y = feats['y'].to_numpy()
