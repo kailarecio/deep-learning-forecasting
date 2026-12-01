@@ -1,0 +1,198 @@
+# Reproduction of Allesiardo, Feraud & Bouneffouf (2014), "A Neural Networks Committee for the Contextual Bandit Problem",
+# section 5 (Forest Cover Type). Every run is cached in results/ under a hash of the settings it depends on.
+
+seed: 0
+n_seeds: 10                    # paper: 10 runs per algorithm
+n_workers: 6                   # parallel processes (M1: 8 cores)
+settings: [stationary, drift]
+
+data:
+  path: data/covtype.data.gz
+  url: https://archive.ics.uci.edu/ml/machine-learning-databases/covtype/covtype.data.gz
+  n_bins: 5                    # each continuous variable -> 5 equal-frequency binary indicators (10*5 + 4 + 40 = 94 inputs)
+  shuffle_seed: 0              # the dataset is shuffled once, then played in a loop
+
+stream:
+  horizon: 2500000             # rounds per run (paper's Figure 1 x-axis)
+  drift_period: 500000         # drift setting: labels rotate 1->2->...->7->1 every drift_period rounds
+  reference_accuracy: 0.93     # regret is measured against an offline classifier with 93% accuracy (paper, section 5)
+  eval_window: 100000          # accuracy reported on the last eval_window rounds (paper: "100.000 last predictions")
+  checkpoint: 5000             # resolution of the stored cumulative-reward curves
+
+# name -> {kind, parameters}. kind is one of: random, banditron, linucb, lints, neural_bandit2, neural_bandit3.
+# Values the paper does not give (Banditron gamma, LinUCB alpha, CTS v) are the best of tune.py (200k-round prefix, seeds 100-101).
+algorithms:
+  Random:
+    kind: random
+  Banditron:
+    kind: banditron
+    gamma: 0.02
+  LinUCB:
+    kind: linucb
+    alpha: 0.1
+    ridge: 1.0
+  CTS:
+    kind: lints
+    v: 0.1
+    ridge: 1.0
+  NB2:
+    kind: neural_bandit2
+    gamma: 0.005
+    gamma_model: 0.1
+    hidden_sizes: [1, 5, 25, 50, 100]
+    learning_rates: [0.01, 0.1, 1.0]
+    importance_weight: marginal   # 1/P(played arm) under the committee mixture (the probability it was actually played with)
+  NB3:
+    kind: neural_bandit3
+    gamma: 0.005
+    gamma_model: 0.1
+    hidden_sizes: [1, 5, 25, 50, 100]
+    learning_rates: [0.01, 0.1, 1.0]
+    exp3_update: all              # Algorithm 3: "update of each EXP3 weight vectors" (alternative: played)
+
+  # ---------- extension: Committee-EXP4 (kind: committee) ----------
+  # selector exp3|exp4 over members; importance_weight inverse (paper eq. 1) | clipped (min(1/P, iw_cap)) | none;
+  # fixed_share: per-round mixing of member weights toward uniform; bootstrap: Poisson(1) online bagging of member updates.
+  # gamma_model and eta of the EXP4 variants, and fixed_share, were chosen on tuning seeds 100-101 (see README).
+  CEXP4:                          # the proposed method
+    kind: committee
+    gamma: 0.005
+    gamma_model: 0.01
+    hidden_sizes: [1, 5, 25, 50, 100]
+    learning_rates: [0.01, 0.1, 1.0]
+    selector: exp4
+    eta: 0.01
+    fixed_share: 0.0001
+    importance_weight: none
+  # ladder from NB2: (1) drop importance weights, (2) EXP3 -> EXP4, (3) + fixed share = CEXP4
+  NB2-IW:
+    kind: committee
+    gamma: 0.005
+    gamma_model: 0.1
+    hidden_sizes: [1, 5, 25, 50, 100]
+    learning_rates: [0.01, 0.1, 1.0]
+    selector: exp3
+    importance_weight: none
+  NB2-IW+EXP4:
+    kind: committee
+    gamma: 0.005
+    gamma_model: 0.01
+    hidden_sizes: [1, 5, 25, 50, 100]
+    learning_rates: [0.01, 0.1, 1.0]
+    selector: exp4
+    eta: 0.01
+    importance_weight: none
+  # leave-one-out and variants of CEXP4 (5 seeds)
+  CEXP4+IW:
+    kind: committee
+    n_seeds: 5
+    gamma: 0.005
+    gamma_model: 0.01
+    hidden_sizes: [1, 5, 25, 50, 100]
+    learning_rates: [0.01, 0.1, 1.0]
+    selector: exp4
+    eta: 0.01
+    fixed_share: 0.0001
+    importance_weight: inverse
+  CEXP4+clipIW:
+    kind: committee
+    n_seeds: 5
+    gamma: 0.005
+    gamma_model: 0.01
+    hidden_sizes: [1, 5, 25, 50, 100]
+    learning_rates: [0.01, 0.1, 1.0]
+    selector: exp4
+    eta: 0.01
+    fixed_share: 0.0001
+    importance_weight: clipped
+    iw_cap: 10.0
+  CEXP4-EXP4:
+    kind: committee
+    n_seeds: 5
+    gamma: 0.005
+    gamma_model: 0.1
+    hidden_sizes: [1, 5, 25, 50, 100]
+    learning_rates: [0.01, 0.1, 1.0]
+    selector: exp3
+    fixed_share: 0.0001
+    importance_weight: none
+  CEXP4+boot:
+    kind: committee
+    n_seeds: 5
+    gamma: 0.005
+    gamma_model: 0.01
+    hidden_sizes: [1, 5, 25, 50, 100]
+    learning_rates: [0.01, 0.1, 1.0]
+    selector: exp4
+    eta: 0.01
+    fixed_share: 0.0001
+    importance_weight: none
+    bootstrap: true
+  CEXP4-fs1e-5:
+    kind: committee
+    n_seeds: 5
+    gamma: 0.005
+    gamma_model: 0.01
+    hidden_sizes: [1, 5, 25, 50, 100]
+    learning_rates: [0.01, 0.1, 1.0]
+    selector: exp4
+    eta: 0.01
+    fixed_share: 0.00001
+    importance_weight: none
+  CEXP4-fs1e-3:
+    kind: committee
+    n_seeds: 5
+    gamma: 0.005
+    gamma_model: 0.01
+    hidden_sizes: [1, 5, 25, 50, 100]
+    learning_rates: [0.01, 0.1, 1.0]
+    selector: exp4
+    eta: 0.01
+    fixed_share: 0.001
+    importance_weight: none
+
+  # ---------- modern neural baselines (diagonal approximation), lr / nu from tune.py (grid lr {0.1,1,3} x nu {0.01,0.1,1}) ----------
+  NeuralUCB:
+    kind: neural_ucb
+    hidden_size: 100
+    lr: 1.0
+    nu: 0.1
+    lam: 1.0
+  NeuralTS:
+    kind: neural_ts
+    hidden_size: 100
+    lr: 1.0
+    nu: 0.01
+    lam: 1.0
+  # NeuralUCB sensitivity to its (offline-tuned) learning rate - the committee chooses among learning rates online
+  NeuralUCB-lr0.1:
+    kind: neural_ucb
+    n_seeds: 5
+    hidden_size: 100
+    lr: 0.1
+    nu: 0.1
+    lam: 1.0
+  NeuralUCB-lr3:
+    kind: neural_ucb
+    n_seeds: 5
+    hidden_size: 100
+    lr: 3.0
+    nu: 0.1
+    lam: 1.0
+  # the paper's ambiguous choices, the other way (5 seeds)
+  NB2-memberIW:
+    kind: neural_bandit2
+    n_seeds: 5
+    gamma: 0.005
+    gamma_model: 0.1
+    hidden_sizes: [1, 5, 25, 50, 100]
+    learning_rates: [0.01, 0.1, 1.0]
+    importance_weight: member
+  NB3-played:
+    kind: neural_bandit3
+    n_seeds: 5
+    gamma: 0.005
+    gamma_model: 0.1
+    hidden_sizes: [1, 5, 25, 50, 100]
+    learning_rates: [0.01, 0.1, 1.0]
+    exp3_update: played
