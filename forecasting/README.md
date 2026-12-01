@@ -11,6 +11,6 @@ Every setting lives in `src/config/vol_config.yaml`. The forecasts are built by 
 - `src/config/`: settings and logging
 - `src/dto/`: typed config, model names and walk-forward folds
 - `src/data/`: Dukascopy download, hourly realized variance and model inputs
-- `src/models/`: the RNN, LSTM and GRU forecasters, HAR and GARCH, and the shared bandit building blocks (NeuralBandit2 committee, EXP3, Hedge)
-- `src/training/`: walk-forward fitting, the decision frame and Hedge baselines for model selection, and parallel jobs
+- `src/models/`: the RNN, LSTM and GRU forecasters, HAR and GARCH
+- `src/training/`: walk-forward fitting and parallel jobs
 - `src/evaluation/`: QLIKE, Diebold–Mariano
