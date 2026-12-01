@@ -1,4 +1,4 @@
-"""Run independent single-threaded jobs (network trainings, bandit runs) in parallel processes."""
+"""Run independent single-threaded jobs (network trainings) in parallel processes."""
 import multiprocessing as mp
 from collections.abc import Callable, Iterator
 from concurrent.futures import ProcessPoolExecutor, as_completed

@@ -81,25 +81,6 @@ class ComputeConfig:
     n_workers: int
 
 
-@dataclass
-class HedgeConfig:
-    eta: float | None
-
-
-@dataclass
-class BanditConfig:
-    arms: list[str]
-    n_seeds: int
-    err_window: int
-    reward_clip: float
-    hedge: HedgeConfig
-
-
-@dataclass
-class EvalConfig:
-    dm_lags: int
-
-
 def build_dataclass(cls: type, values: dict[str, Any]):
     """Instantiate a (nested) config dataclass from a YAML dict; unknown or missing keys raise."""
     hints = get_type_hints(cls)
@@ -127,8 +108,6 @@ class VolConfig:
     split: SplitConfig
     garch: GarchConfig
     nn: NNConfig
-    bandit: BanditConfig
-    eval: EvalConfig
 
     @classmethod
     def from_path(cls, path: Path) -> 'VolConfig':

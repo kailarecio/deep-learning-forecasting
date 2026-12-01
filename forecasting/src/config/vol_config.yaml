@@ -41,15 +41,3 @@ nn:
   batch_size: 64
   max_epochs: 50
   patience: 5                  # early stopping epochs
-
-bandit:                        # online model selection over a mixed pool of forecasters
-  arms: [RNN, LSTM, GRU, HAR, GARCH, dl_mean]   # deep learning + econometric models
-  n_seeds: 10                  # seeds per randomized policy (as on Forest Cover)
-  err_window: 24               # hours used for each arm's recent-QLIKE context feature
-  # reward = QLIKE(HAR) - QLIKE(arm), clipped to [-c, c] then mapped to [0, 1]
-  reward_clip: 0.5
-  hedge:                       # exponential weights (Freund & Schapire, 1997), full information
-    eta: null                  # null = theory value sqrt(8 ln K / T) for gains in [0, 1], T = decisions (per cell for regime_hedge)
-
-eval:
-  dm_lags: 48                  # Newey-West (Bartlett) lags for Diebold-Mariano: vol loss differentials are persistent
