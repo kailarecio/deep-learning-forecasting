@@ -1,19 +1,33 @@
-# Byte-compiled / caches
+# python
 __pycache__/
 *.py[cod]
 .pytest_cache/
+.ipynb_checkpoints/
 
-# Jupyter
-.ipynb_checkpoints
-
-# Environments
+# environments
 .env
-.venv
-env/
+.venv/
 venv/
-
-# OS
+.vscode/
 .DS_Store
 
-# downloaded bars and cached forecasts (rebuilt by vol_bandits.ipynb)
-data_cache/
+# cache
+forecasting/data_cache/
+neuralbandit/data/
+neuralbandit/results/
+
+# LaTeX build files and archives
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.zip
+
+# notebooks, LaTeX paper, static figures
+forecasting/vol_bandits.ipynb
+neuralbandit/paper/
+neuralbandit/make_paper_assets.py
+neuralbandit/figures/
