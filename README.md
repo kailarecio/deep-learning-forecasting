@@ -1,5 +1,6 @@
 <div align="center">
-<h1 align="center"> Extension of the Neural Networks Committee for Contextual Bandits </h1>
+<h1 align="center"> Extending a Neural Contextual Bandits Committee with an
+Application to FX Volatility Forecasting </h1>
 
 [![Python](https://img.shields.io/badge/Python-3.12-blue)](https://www.python.org/downloads/release/python-3120/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.15-red)](https://pytorch.org/)
